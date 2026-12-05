@@ -1,6 +1,7 @@
 #ifndef CMARK_PARSER_H
 #define CMARK_PARSER_H
 
+#include <stdint.h>
 #include <stdio.h>
 #include "references.h"
 #include "node.h"
@@ -11,6 +12,11 @@ extern "C" {
 #endif
 
 #define MAX_LINK_LABEL_LENGTH 1000
+
+typedef struct cmark_inline_chars {
+  int8_t special[256];
+  int8_t skip[256];
+} cmark_inline_chars;
 
 struct cmark_parser {
   struct cmark_mem *mem;
@@ -49,6 +55,7 @@ struct cmark_parser {
   size_t total_size;
   cmark_llist *syntax_extensions;
   cmark_llist *inline_syntax_extensions;
+  cmark_inline_chars *inline_chars;
   cmark_ispunct_func backslash_ispunct;
 };
 

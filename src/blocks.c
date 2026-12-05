@@ -105,6 +105,7 @@ int cmark_parser_attach_syntax_extension(cmark_parser *parser,
   if (extension->match_inline || extension->insert_inline_from_delim) {
     parser->inline_syntax_extensions = cmark_llist_append(
       parser->mem, parser->inline_syntax_extensions, extension);
+    cmark_inlines_add_special_characters(parser, extension);
   }
 
   return 1;
@@ -121,6 +122,7 @@ static void cmark_parser_dispose(cmark_parser *parser) {
 static void cmark_parser_reset(cmark_parser *parser) {
   cmark_llist *saved_exts = parser->syntax_extensions;
   cmark_llist *saved_inline_exts = parser->inline_syntax_extensions;
+  cmark_inline_chars *saved_inline_chars = parser->inline_chars;
   int saved_options = parser->options;
   cmark_mem *saved_mem = parser->mem;
 
@@ -140,6 +142,7 @@ static void cmark_parser_reset(cmark_parser *parser) {
 
   parser->syntax_extensions = saved_exts;
   parser->inline_syntax_extensions = saved_inline_exts;
+  parser->inline_chars = saved_inline_chars;
   parser->options = saved_options;
 }
 
@@ -163,6 +166,8 @@ void cmark_parser_free(cmark_parser *parser) {
   cmark_strbuf_free(&parser->linebuf);
   cmark_llist_free(parser->mem, parser->syntax_extensions);
   cmark_llist_free(parser->mem, parser->inline_syntax_extensions);
+  if (parser->inline_chars)
+    mem->free(parser->inline_chars);
   mem->free(parser);
 }
 
@@ -414,22 +419,6 @@ static cmark_node *add_child(cmark_parser *parser, cmark_node *parent,
   }
   parent->last_child = child;
   return child;
-}
-
-void cmark_manage_extensions_special_characters(cmark_parser *parser, int add) {
-  cmark_llist *tmp_ext;
-
-  for (tmp_ext = parser->inline_syntax_extensions; tmp_ext; tmp_ext=tmp_ext->next) {
-    cmark_syntax_extension *ext = (cmark_syntax_extension *) tmp_ext->data;
-    cmark_llist *tmp_char;
-    for (tmp_char = ext->special_inline_chars; tmp_char; tmp_char=tmp_char->next) {
-      unsigned char c = (unsigned char)(size_t)tmp_char->data;
-      if (add)
-        cmark_inlines_add_special_character(c, ext->emphasis);
-      else
-        cmark_inlines_remove_special_character(c, ext->emphasis);
-    }
-  }
 }
 
 // Walk through node and all children, recursively, parsing
